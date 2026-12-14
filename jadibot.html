@@ -68,6 +68,18 @@ textarea{min-height:80px}
 const SUPABASE_URL = "https://qlqdopeuqmefvhgrrkqn.supabase.co";
 const SUPABASE_KEY = "sb_publishable_df80W1I-Fi5MfQL-vjxjGw_Mb_nAp3p";
 const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// === ANTI-XSS ===
+function escapeHtml(text) {
+  if (!text) return '';
+  return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function showTab(name, el){
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); el.classList.add('active');
   ['bot','group','greet'].forEach(n=> document.getElementById('tab-'+n).style.display = n===name ? 'grid' : 'none');
@@ -93,7 +105,7 @@ async function loadBots(){
   const { data } = await supabase.from('bots').select('*').order('created_at',{ascending:false});
   const el = document.getElementById('botList');
   if(!data || data.length===0){ el.textContent='Belum ada bot. Buat dulu di kiri.'; return; }
-  el.innerHTML = data.map(b=>`<div style="padding:10px 0;border-top:1px solid #e2e8f0"><b>${b.bot_name}</b><br><span style="color:#64748b;font-size:13px">${b.phone_number} • ${b.status}</span></div>`).join('');
+  el.innerHTML = data.map(b=>`<div style="padding:10px 0;border-top:1px solid #e2e8f0"><b>${escapeHtml(b.bot_name)}</b><br><span style="color:#64748b;font-size:13px">${escapeHtml(b.phone_number)} • ${escapeHtml(b.status)}</span></div>`).join('');
 }
 async function saveGreeting(){
   const w = document.getElementById('welcomeText').value;
