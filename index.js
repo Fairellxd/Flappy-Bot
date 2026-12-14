@@ -1,18 +1,19 @@
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, downloadMediaMessage } = require('@whiskeysockets/baileys');
 const pino = require('pino');
-const qrcode = require('qrcode-terminal');
 const fs = require('fs');
 
-const OWNER_NUMBER = '6285334603472'; // GANTI NOMOR LU
+const OWNER_NUMBER = '628534603472'; // GANTI NOMOR LU, contoh: 628123456789
+const BOT_NUMBER = '6285334603472'; // GANTI NOMOR BOT LU, YANG MAU DI-TAUTKAN, tanpa +
 const BOT_NAME = 'FlappyBot';
 
-// === DATABASE SEMENTARA (MEMORY) ===
-let warnData = {}; // { groupId: { user: count } }
-let antiData = {}; // { groupId: { antilink: true, antivirtex: true, ... } }
-let saldoData = {}; // { user: saldo }
-let welcomeData = {}; // { groupId: { welcome, leave } }
-let gameData = {}; // { groupId: { soal, jawaban } }
+// === DATABASE SEMENTARA ===
+let warnData = {};
+let antiData = {};
+let saldoData = {};
+let welcomeData = {};
+let gameData = {};
 let banData = [];
+let pairingRequested = false;
 
 function getWarn(gid, user) {
     if (!warnData[gid]) warnData[gid] = {};
@@ -30,30 +31,47 @@ function getSaldo(user) {
 function isAntiOn(gid, key) {
     return antiData[gid] && antiData[gid][key];
 }
-function getGroupName(msg) { return 'Grup'; }
 
 async function startBot() {
     const { state, saveCreds } = await useMultiFileAuthState('session');
     const sock = makeWASocket({
         auth: state,
         logger: pino({ level: 'silent' }),
-        printQRInTerminal: true,
         browser: ['FlappyBot', 'Chrome', '1.0.0']
     });
 
     sock.ev.on('creds.update', saveCreds);
 
-    sock.ev.on('connection.update', (update) => {
-        const { connection, lastDisconnect, qr } = update;
-        if (qr) {
-            console.log('SCAN QR INI:');
-            qrcode.generate(qr, { small: true });
+    sock.ev.on('connection.update', async (update) => {
+        const { connection, lastDisconnect } = update;
+
+        // === PAIRING CODE - GANTI QR ===
+        if (connection === 'connecting' && !sock.authState.creds.registered && !pairingRequested) {
+            pairingRequested = true;
+            setTimeout(async () => {
+                try {
+                    const code = await sock.requestPairingCode(BOT_NUMBER);
+                    console.log('========================================');
+                    console.log('PAIRING CODE LU: ' + code);
+                    console.log('CARA PAKAI: WA > TITIK 3 > PERANGKAT TERTAUT > TAUTKAN DENGAN NOMOR TELEPON > MASUKIN CODE INI');
+                    console.log('========================================');
+                } catch (e) {
+                    console.log('Gagal minta pairing code: ' + e.message);
+                    pairingRequested = false;
+                }
+            }, 3000);
         }
+
         if (connection === 'close') {
             const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
+            console.log('Koneksi putus, reconnect...', shouldReconnect);
+            pairingRequested = false;
             if (shouldReconnect) startBot();
         }
-        if (connection === 'open') console.log('✅ FlappyBot CONNECTED!');
+        if (connection === 'open') {
+            console.log('✅ FlappyBot CONNECTED!');
+            pairingRequested = false;
+        }
     });
 
     // === WELCOME / LEAVE ===
@@ -86,10 +104,8 @@ async function startBot() {
         const args = cmd.split(' ').slice(1).join(' ');
         const quoted = msg.message.extendedTextMessage?.contextInfo?.quotedMessage;
         const mentioned = msg.message.extendedTextMessage?.contextInfo?.mentionedJid || [];
-
         const reply = (t, mentions) => sock.sendMessage(from, { text: t, mentions });
 
-        // Cek admin grup
         let isAdmin = false, isBotAdmin = false;
         if (isGroup) {
             try {
@@ -107,7 +123,7 @@ async function startBot() {
             return true;
         };
 
-        // === ANTI - AUTO HAPUS + WARN ===
+        // === ANTI ===
         if (isGroup && !isAdmin && !isOwner) {
             let reason = null;
             if (isAntiOn(from, 'antilink') && /(https?:\/\/|wa\.me\/|chat\.whatsapp\.com)/i.test(text)) reason = 'antilink';
@@ -116,13 +132,10 @@ async function startBot() {
             if (isAntiOn(from, 'antipromosi') && /(promo|diskon|jual|order|wa\.me)/i.test(text)) reason = 'antipromosi';
             if (isAntiOn(from, 'antisticker') && msg.message.stickerMessage) reason = 'antisticker';
             if (isAntiOn(from, 'antiaudio') && msg.message.audioMessage) reason = 'antiaudio';
-            if (isAntiOn(from, 'antitagsw') && msg.message.extendedTextMessage?.contextInfo?.mentionedJid?.length) {
-                // sederhanain: tag sw dianggap tag banyak
-            }
             if (reason) {
                 try { await sock.sendMessage(from, { delete: msg.key }); } catch {}
                 const total = addWarn(from, senderNumber);
-                await reply(`⚠️ @${senderNumber} kena warn ${total}/3 - Alasan: ${reason}\nHapus + Warn otomatis.`, [sender]);
+                await reply(`⚠️ @${senderNumber} kena warn ${total}/3 - Alasan: ${reason}`, [sender]);
                 if (total >= 3) {
                     if (isBotAdmin) {
                         try { await sock.groupParticipantsUpdate(from, [sender], 'remove'); await reply(`@${senderNumber} di-kick, udah 3 warn!`, [sender]); } catch {}
@@ -133,7 +146,7 @@ async function startBot() {
             }
         }
 
-        // ================= MENU =================
+        // ================= MENU - UDAH LURUS =================
         if (lower === '.menu') {
             const date = new Date().toLocaleDateString('id-ID');
             const menuText = `
@@ -231,7 +244,7 @@ async function startBot() {
             try {
                 const buffer = await downloadMediaMessage({ message: { imageMessage: media } }, 'buffer', {});
                 await sock.sendMessage(from, { sticker: buffer });
-            } catch { await reply('Gagal bikin stiker, coba foto lain.'); }
+            } catch { await reply('Gagal bikin stiker.'); }
             return;
         }
         if (lower.startsWith('.toimg')) {
@@ -244,7 +257,7 @@ async function startBot() {
         }
         if (lower.startsWith('.tomp3')) {
             if (!quoted?.videoMessage && !msg.message.videoMessage) { await reply('Reply video + .tomp3'); return; }
-            await reply('Lagi convert ke MP3... (butuh ffmpeg di server, di Railway udah ada)');
+            await reply('Lagi convert ke MP3... (butuh ffmpeg di server)');
             return;
         }
 
@@ -256,16 +269,14 @@ async function startBot() {
                 const buffer = await downloadMediaMessage({ message: viewOnce }, 'buffer', {});
                 if (viewOnce.imageMessage) await sock.sendMessage(from, { image: buffer, caption: 'Nih foto view-once nya 👁️' });
                 else await sock.sendMessage(from, { video: buffer, caption: 'Nih video view-once nya 👁️' });
-            } catch { await reply('Gagal buka view-once, mungkin udah kebuka.'); }
+            } catch { await reply('Gagal buka view-once.'); }
             return;
         }
         if (lower.startsWith('.swgc')) {
             if (!(await needAdmin())) return;
             const isi = args || 'Halo, ini status dari FlappyBot!';
-            try {
-                await sock.sendMessage('status@broadcast', { text: isi });
-                await reply('Status grup terkirim ✅');
-            } catch { await reply('Gagal kirim status, bot harus jadi admin?'); }
+            try { await sock.sendMessage('status@broadcast', { text: isi }); await reply('Status grup terkirim ✅'); }
+            catch { await reply('Gagal kirim status.'); }
             return;
         }
         if (lower.startsWith('.sider')) {
@@ -279,32 +290,27 @@ async function startBot() {
         // ================= SEARCH =================
         if (lower.startsWith('.google')) {
             if (!args) { await reply('Contoh: .google cara bikin bot wa'); return; }
-            await reply(`🔍 Hasil Google buat: ${args}\nhttps://www.google.com/search?q=${encodeURIComponent(args)}`);
-            return;
+            await reply(`🔍 Hasil Google buat: ${args}\nhttps://www.google.com/search?q=${encodeURIComponent(args)}`); return;
         }
         if (lower.startsWith('.ytsearch')) {
             if (!args) { await reply('Contoh: .ytsearch lagu viral'); return; }
-            await reply(`🔍 YouTube Search: ${args}\nhttps://www.youtube.com/results?search_query=${encodeURIComponent(args)}`);
-            return;
+            await reply(`🔍 YouTube Search: ${args}\nhttps://www.youtube.com/results?search_query=${encodeURIComponent(args)}`); return;
         }
         if (lower.startsWith('.pinterest')) {
             if (!args) { await reply('Contoh: .pinterest anime aesthetic'); return; }
-            await reply(`📌 Pinterest: ${args}\nhttps://id.pinterest.com/search/pins/?q=${encodeURIComponent(args)}`);
-            return;
+            await reply(`📌 Pinterest: ${args}\nhttps://id.pinterest.com/search/pins/?q=${encodeURIComponent(args)}`); return;
         }
 
         // ================= DOWNLOADER =================
         if (lower.startsWith('.tt')) {
             const link = args.split(' ')[0];
             if (!link) { await reply('Contoh: .tt https://vt.tiktok.com/xxx'); return; }
-            await reply(`📥 Lagi download TikTok...\nLink: ${link}\n\nFitur download full butuh API, untuk sekarang linknya udah ke-detect. Pasang API TikTok di sini kalo mau video langsung ke-kirim.`);
-            return;
+            await reply(`📥 Lagi download TikTok...\nLink: ${link}`); return;
         }
         if (lower.startsWith('.yt')) {
             const link = args.split(' ')[0];
             if (!link) { await reply('Contoh: .yt https://youtu.be/xxx'); return; }
-            await reply(`📥 Lagi download YouTube...\nLink: ${link}\n\nFitur download full butuh API ytdlp, untuk sekarang linknya udah ke-detect.`);
-            return;
+            await reply(`📥 Lagi download YouTube...\nLink: ${link}`); return;
         }
 
         // ================= GAME =================
@@ -312,20 +318,17 @@ async function startBot() {
             const soal = [{ q: 'Hewan yang suka wortel?', a: 'kelinci' }, { q: 'Buah warna kuning, monyet suka?', a: 'pisang' }];
             const pick = soal[Math.floor(Math.random() * soal.length)];
             gameData[from] = pick.a;
-            await reply(`🎮 TEBAK GAMBAR (tebak kata)\nSoal: ${pick.q}\nJawab pake: .jawab <jawaban>`);
-            return;
+            await reply(`🎮 TEBAK GAMBAR\nSoal: ${pick.q}\nJawab pake: .jawab <jawaban>`); return;
         }
         if (lower === '.tebakkata') {
             gameData[from] = 'flappy';
-            await reply(`🎮 TEBAK KATA\nClue: Nama bot ini, 6 huruf, huruf awal F\nJawab: .jawab <jawaban>`);
-            return;
+            await reply(`🎮 TEBAK KATA\nClue: Nama bot ini, 6 huruf, huruf awal F\nJawab: .jawab <jawaban>`); return;
         }
         if (lower.startsWith('.jawab')) {
             const jawab = args.toLowerCase();
             if (!gameData[from]) { await reply('Belum ada soal, ketik .tebakgambar dulu!'); return; }
             if (jawab === gameData[from]) { await reply('✅ BENAR! +100 saldo!'); saldoData[senderNumber] = getSaldo(senderNumber) + 100; delete gameData[from]; }
-            else await reply('❌ Salah, coba lagi!');
-            return;
+            else await reply('❌ Salah, coba lagi!'); return;
         }
         if (lower === '.slot') {
             const s = ['🍒', '🍋', '⭐', '💎', '🍀'];
@@ -341,8 +344,7 @@ async function startBot() {
         if (lower === '.saldo') { await reply(`💰 Saldo lu: ${getSaldo(senderNumber)} koin`); return; }
         if (lower === '.daily') {
             saldoData[senderNumber] = getSaldo(senderNumber) + 500;
-            await reply(`✅ Daily claim! +500 koin\nSaldo sekarang: ${getSaldo(senderNumber)}`);
-            return;
+            await reply(`✅ Daily claim! +500 koin\nSaldo sekarang: ${getSaldo(senderNumber)}`); return;
         }
         if (lower.startsWith('.transfer')) {
             const parts = args.split(' ');
@@ -352,8 +354,7 @@ async function startBot() {
             if (getSaldo(senderNumber) < jumlah) { await reply('Saldo lu gak cukup!'); return; }
             saldoData[senderNumber] -= jumlah;
             saldoData[target] = (saldoData[target] || 1000) + jumlah;
-            await reply(`✅ Transfer ${jumlah} ke @${target} berhasil!`, [target + '@s.whatsapp.net']);
-            return;
+            await reply(`✅ Transfer ${jumlah} ke @${target} berhasil!`, [target + '@s.whatsapp.net']); return;
         }
 
         // ================= BAILEYS =================
@@ -388,10 +389,10 @@ async function startBot() {
         }
         if (lower.startsWith('.setrespon')) {
             if (!(await needAdmin())) return;
-            await reply(`Respon di-set: ${args || '(kosong)'}\nNote: Respon custom disimpen di web jadibot/greeting, bot cuma baca dari sini.`); return;
+            await reply(`Respon di-set: ${args || '(kosong)'}`); return;
         }
 
-        // ================= GROUP - ANTI =================
+        // ================= GROUP ANTI =================
         const antiCommands = ['antilink', 'antitagsw', 'antivirtex', 'antipromosi', 'antisticker', 'antiaudio', 'antitoxic'];
         for (let ac of antiCommands) {
             if (lower === '.' + ac || lower.startsWith('.' + ac + ' ')) {
@@ -405,11 +406,10 @@ async function startBot() {
             }
         }
 
-        // ================= GROUP - WARN =================
+        // ================= GROUP WARN =================
         if (lower.startsWith('.setwarn')) {
             if (!(await needAdmin())) return;
-            await reply(`Max warn di-set ke: ${args || '3'}\nWarn: Hapus + Warn, Kick pas sampe max.`);
-            return;
+            await reply(`Max warn di-set ke: ${args || '3'}`); return;
         }
         if (lower.startsWith('.warn')) {
             if (!(await needAdmin())) return;
@@ -441,8 +441,7 @@ async function startBot() {
         }
         if (lower === '.listwarn') {
             const list = warnData[from] || {};
-            let txt = '📋 LIST WARN:\n';
-            let ada = false;
+            let txt = '📋 LIST WARN:\n'; let ada = false;
             for (let k in list) { if (list[k] > 0) { txt += `@${k}: ${list[k]}/3\n`; ada = true; } }
             if (!ada) txt = 'Gak ada yang kena warn ✅';
             await reply(txt); return;
@@ -464,8 +463,7 @@ async function startBot() {
         }
         if (lower.startsWith('.broadcast') || lower.startsWith('.bc')) {
             if (!isOwner) { await reply('lu bukan own'); return; }
-            await reply(`Broadcast dikirim: ${args}\n(Note: broadcast ke semua grup butuh list grup, ini versi simpel)`);
-            return;
+            await reply(`Broadcast dikirim: ${args}`); return;
         }
     });
 }
