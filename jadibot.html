@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jadibot — FlappyBot</title>
 <style>
-:root{--bg:#f8fafc;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;--dark:#0f172a;--green:#16a34a}
+:root{--bg:#f8fafc;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;--dark:#2563eb;--green:#2563eb;--blue:#2563eb;--blue-light:#dbeafe}
 *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text)}
 a{color:inherit;text-decoration:none}
 .top{border-bottom:1px solid var(--line);background:#fff}
 .nav{max-width:1024px;margin:0 auto;padding:16px 20px;display:flex;justify-content:space-between;align-items:center}
-.logo{font-weight:800;font-size:18px}.logo span{color:var(--green)}
+.logo{font-weight:800;font-size:18px}.logo span{color:var(--blue)}
 .wrap{max-width:1024px;margin:0 auto;padding:32px 20px}
 h1{font-size:28px;letter-spacing:-0.02em;margin:0 0 6px}
 .sub{color:var(--muted);margin:0 0 24px;font-size:14px}
@@ -18,16 +18,17 @@ h1{font-size:28px;letter-spacing:-0.02em;margin:0 0 6px}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
 .card h3{margin:0 0 6px;font-size:16px}.card p{margin:0;color:var(--muted);font-size:14px}
 label{font-size:13px;font-weight:600;display:block;margin:14px 0 6px}
-input,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+input,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;outline:none}
+input:focus,textarea:focus{border-color:#2563eb;box-shadow:0 0 0 3px #dbeafe}
 textarea{min-height:80px}
 .btn{padding:11px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:600;cursor:pointer;font-size:14px}
-.btn-dark{background:var(--dark);color:#fff;border-color:var(--dark)}
-.btn-green{background:var(--green);color:#fff;border-color:var(--green)}
+.btn-dark{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn-green{background:var(--blue);color:#fff;border-color:var(--blue)}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .status{font-size:13px;color:var(--muted);margin-top:12px}
 .tabs{display:flex;gap:8px;margin:20px 0}
 .tab{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:14px;font-weight:500}
-.tab.active{background:var(--dark);color:#fff}
+.tab.active{background:var(--blue);color:#fff;border-color:var(--blue)}
 @media(max-width:760px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
