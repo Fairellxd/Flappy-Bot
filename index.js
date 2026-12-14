@@ -2,7 +2,7 @@ const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, download
 const pino = require('pino');
 const fs = require('fs');
 
-const OWNER_NUMBER = '628534603472'; // GANTI NOMOR LU, contoh: 628123456789
+const OWNER_NUMBER = '6285334603472'; // GANTI NOMOR LU, contoh: 628123456789
 const BOT_NUMBER = '6285334603472'; // GANTI NOMOR BOT LU, YANG MAU DI-TAUTKAN, tanpa +
 const BOT_NAME = 'FlappyBot';
 
