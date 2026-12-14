@@ -5,91 +5,89 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Masuk — FlappyBot</title>
 <style>
-:root{--bg:#f8fafc;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;--dark:#0f172a}
-*{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text)}
+*{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0f172a;color:#fff;min-height:100vh}
 a{color:inherit;text-decoration:none}
-.top{border-bottom:1px solid var(--line);background:#fff}
-.nav{max-width:1024px;margin:0 auto;padding:16px 20px;display:flex;justify-content:space-between;align-items:center}
-.logo{font-weight:800;font-size:18px;letter-spacing:-0.02em}.logo span{color:#16a34a}
-.wrap{max-width:1024px;margin:0 auto;padding:56px 20px;display:grid;grid-template-columns:1.1fr 0.9fr;gap:48px;align-items:start}
-h1{font-size:36px;line-height:1.1;letter-spacing:-0.02em;margin:0 0 12px}
-.sub{color:var(--muted);font-size:15px;margin:0 0 24px}
-.list{margin:0;padding:0;list-style:none;color:var(--muted);font-size:14px}
-.list li{padding:10px 0;border-top:1px solid var(--line);display:flex;gap:10px}
-.list li b{color:var(--text)}
-.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:28px}
-.card h2{margin:0 0 4px;font-size:20px}.card p{margin:0 0 20px;color:var(--muted);font-size:14px}
-label{font-size:13px;font-weight:600;display:block;margin:14px 0 6px}
-input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:15px;outline:none}
-input:focus{border-color:var(--dark)}
-.btn{width:100%;padding:12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:14px;cursor:pointer;margin-top:16px}
-.btn-dark{background:var(--dark);color:#fff;border-color:var(--dark)}
-.divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px;margin:20px 0}
-.divider:before,.divider:after{content:"";height:1px;background:var(--line);flex:1}
-.small{font-size:12px;color:var(--muted);text-align:center;margin-top:16px}
-.error{font-size:13px;color:#dc2626;background:#fef2f2;border:1px solid #fecaca;padding:10px;border-radius:10px;display:none}
-.footer{max-width:1024px;margin:0 auto;padding:24px 20px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;display:flex;justify-content:space-between}
-@media(max-width:760px){.wrap{grid-template-columns:1fr;padding:32px 20px}}
+.top{padding:18px 24px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-weight:800;font-size:20px}.logo span{color:#22c55e}
+.wrap{max-width:1100px;margin:0 auto;padding:40px 24px;display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center}
+h1{font-size:44px;line-height:1.05;margin:0 0 14px;letter-spacing:-0.02em}
+.sub{color:#94a3b8;font-size:15px;line-height:1.6;margin:0}
+.list{margin-top:28px;display:flex;flex-direction:column;gap:0}
+.item{padding:14px 0;border-top:1px solid #1e293b;color:#cbd5e1;font-size:14px}
+.card{background:#020617;border:1px solid #1e293b;border-radius:20px;padding:28px}
+.card h2{margin:0 0 6px;font-size:24px}.card p{margin:0 0 20px;color:#94a3b8;font-size:14px}
+label{font-size:13px;font-weight:600;display:block;margin:14px 0 6px;color:#e2e8f0}
+input{width:100%;padding:12px 14px;border:1px solid #334155;border-radius:12px;background:#1e293b;color:#fff;font-size:14px;outline:none}
+input:focus{border-color:#3b82f6}
+.btn{width:100%;padding:13px;border-radius:999px;border:0;font-weight:700;cursor:pointer;font-size:14px;margin-top:16px}
+.btn-blue{background:#1d4ed8;color:#fff}
+.btn-blue:active{transform:scale(0.98)}
+.btn-google{background:#fff;color:#0f172a;border:1px solid #e2e8f0}
+.divider{text-align:center;color:#94a3b8;font-size:13px;margin:16px 0 0;letter-spacing:0.1em}
+.link{text-align:center;margin-top:14px;font-size:14px;color:#94a3b8}
+.link b{color:#fff;cursor:pointer}
+#err{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:#450a0a;color:#fca5a5;font-size:13px;border:1px solid #7f1d1d}
+@media(max-width:760px){.wrap{grid-template-columns:1fr} h1{font-size:32px}}
 </style>
 </head>
 <body>
-<header class="top"><div class="nav"><a class="logo" href="/">Flappy<span>Bot</span></a><a href="/">← Kembali</a></div></header>
-
-<main class="wrap">
+<div class="top"><a class="logo" href="/">Flappy<span>Bot</span></a><a href="/">← Kembali</a></div>
+<div class="wrap">
 <div>
-<h1>Masuk ke<br>dashboard kamu.</h1>
+<h1>Masuk ke<br>Dashboard kamu.</h1>
 <p class="sub">Kelola bot, grup, dan pesan otomatis dari satu tempat.</p>
-<ul class="list">
-<li><span>01.</span><span><b>Jadibot</b> — hubungkan nomor WhatsApp</span></li>
-<li><span>02.</span><span><b>Grup</b> — pilih grup yang dijaga bot</span></li>
-<li><span>03.</span><span><b>Greeting</b> — atur welcome & goodbye</span></li>
-</ul>
+<div class="list">
+<div class="item">✓ Jadibot — hubungkan nomor WhatsApp</div>
+<div class="item">✓ Grup — pilih grup yang dijaga bot</div>
+<div class="item">✓ Greeting — atur welcome & goodbye</div>
 </div>
-
+</div>
 <div class="card">
 <h2>Masuk</h2>
 <p>Gunakan email yang kamu daftarkan.</p>
-<div id="err" class="error"></div>
-<label for="email">Email</label>
-<input id="email" type="email" placeholder="nama@email.com" autocomplete="email">
-<label for="password">Password</label>
-<input id="password" type="password" placeholder="••••••••" autocomplete="current-password">
-<button class="btn btn-dark" onclick="login()">Masuk</button>
+<label>Email</label>
+<input id="email" type="email" placeholder="nama@email.com">
+<label>Password</label>
+<input id="password" type="password" placeholder="••••••••">
+<div id="err"></div>
+<button class="btn btn-blue" onclick="login()">Masuk</button>
 <div class="divider">ATAU</div>
-<button class="btn" onclick="loginGoogle()">Lanjutkan dengan Google</button>
-<p class="small">Belum punya akun? <b id="toRegister" style="cursor:pointer">Buat akun</b></p>
+<button class="btn btn-google" onclick="loginGoogle()">Lanjutkan dengan Google</button>
+<div class="link">Belum punya akun? <b id="toRegister">Buat akun</b></div>
 </div>
-</main>
-
-<footer class="footer"><span>© 2026 FlappyBot</span><span>Lumajang, Indonesia</span></footer>
+</div>
+<footer style="max-width:1100px;margin:0 auto;padding:20px 24px;display:flex;justify-content:space-between;color:#64748b;font-size:13px;border-top:1px solid #1e293b"><span>© 2026 FlappyBot</span><span>Lumajang, Indonesia</span></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-// === ISI 2 INI PAKE PUNYA LU ===
 const SUPABASE_URL = "https://qlqdopeuqmefvhgrrkqn.supabase.co";
 const SUPABASE_KEY = "sb_publishable_df80W1I-Fi5MfQL-vjxjGw_Mb_nAp3p";
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 async function login(){
-  const email = document.getElementById('email').value;
-  const password = document.getElementById('password').value;
-  const err = document.getElementById('err');
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if(error){ err.style.display='block'; err.textContent = error.message; return; }
-  location.href = '/jadibot.html';
-}
-async function loginGoogle(){
-  await supabase.auth.signInWithOAuth({ provider:'google', options:{ redirectTo: location.origin + '/jadibot.html' } });
-}
-document.getElementById('toRegister').onclick = async ()=>{
-  const email = document.getElementById('email').value;
+  const email = document.getElementById('email').value.trim();
   const password = document.getElementById('password').value;
   const err = document.getElementById('err');
   if(!email || !password){ err.style.display='block'; err.textContent='Isi email & password dulu.'; return; }
-  const { error } = await supabase.auth.signUp({ email, password });
+  err.style.display='none';
+  const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+  if(error){ err.style.display='block'; err.textContent = error.message; return; }
+  location.href = '/jadibot.html';
+}
+
+async function loginGoogle(){
+  await supabaseClient.auth.signInWithOAuth({ provider:'google', options:{ redirectTo: location.origin + '/jadibot.html' } });
+}
+
+document.getElementById('toRegister').onclick = async ()=>{
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const err = document.getElementById('err');
+  if(!email || !password){ err.style.display='block'; err.textContent='Isi email & password dulu.'; return; }
+  const { error } = await supabaseClient.auth.signUp({ email, password });
   if(error){ err.style.display='block'; err.textContent=error.message; return; }
-  err.style.display='block'; err.style.color='#16a34a'; err.style.background='#f0fdf4'; err.style.borderColor='#bbf7d0';
-  err.textContent='Akun dibuat. Cek email untuk verifikasi, lalu login.';
+  err.style.display='block'; err.style.background='#052e16'; err.style.color='#86efac'; err.style.borderColor='#14532d';
+  err.textContent='Akun dibuat! Cek email untuk verifikasi, lalu login.';
 };
 </script>
 </body>
