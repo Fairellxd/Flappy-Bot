@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jadibot — FlappyBot</title>
+<style>
+:root{--bg:#f8fafc;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;--dark:#0f172a;--green:#16a34a}
+*{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text)}
+a{color:inherit;text-decoration:none}
+.top{border-bottom:1px solid var(--line);background:#fff}
+.nav{max-width:1024px;margin:0 auto;padding:16px 20px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-weight:800;font-size:18px}.logo span{color:var(--green)}
+.wrap{max-width:1024px;margin:0 auto;padding:32px 20px}
+h1{font-size:28px;letter-spacing:-0.02em;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 24px;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
+.card h3{margin:0 0 6px;font-size:16px}.card p{margin:0;color:var(--muted);font-size:14px}
+label{font-size:13px;font-weight:600;display:block;margin:14px 0 6px}
+input,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+textarea{min-height:80px}
+.btn{padding:11px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:600;cursor:pointer;font-size:14px}
+.btn-dark{background:var(--dark);color:#fff;border-color:var(--dark)}
+.btn-green{background:var(--green);color:#fff;border-color:var(--green)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.status{font-size:13px;color:var(--muted);margin-top:12px}
+.tabs{display:flex;gap:8px;margin:20px 0}
+.tab{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:14px;font-weight:500}
+.tab.active{background:var(--dark);color:#fff}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top"><div class="nav"><a class="logo" href="/">Flappy<span>Bot</span></a><div><span id="userEmail" class="sub"></span> &nbsp; <a href="#" onclick="logout()">Keluar</a></div></div></header>
+<main class="wrap">
+<h1>Dashboard Jadibot</h1>
+<p class="sub">Kelola bot WhatsApp kamu dari sini.</p>
+<div class="tabs">
+<button class="tab active" onclick="showTab('bot',this)">Jadibot</button>
+<button class="tab" onclick="showTab('group',this)">Grup</button>
+<button class="tab" onclick="showTab('greet',this)">Greeting</button>
+</div>
+<div id="tab-bot" class="grid">
+<div class="card"><h3>1. Buat Bot Baru</h3><p>Isi nama bot & nomor yang mau dijadikan bot.</p>
+<label>Nama Bot</label><input id="botName" placeholder="Contoh: Flappy - Toko Gw">
+<label>Nomor WhatsApp</label><input id="botPhone" placeholder="Contoh: 628123456789">
+<div class="row"><button class="btn btn-dark" onclick="saveBot()">Simpan Bot</button></div>
+<p id="botStatus" class="status"></p></div>
+<div class="card"><h3>Bot Kamu</h3><p id="botList">Memuat...</p><div class="row"><button class="btn" onclick="loadBots()">Refresh</button></div></div>
+</div>
+<div id="tab-group" class="grid" style="display:none">
+<div class="card"><h3>Daftar Grup</h3><p>Grup yang dijaga bot akan muncul di sini setelah bot terhubung.</p><p id="groupList" class="status">Belum ada grup. Hubungkan bot dulu.</p></div>
+<div class="card"><h3>Cara Kerja</h3><p>1. Buat bot di tab Jadibot<br>2. Scan QR di HP kamu<br>3. Grup otomatis ke-detect<br>4. Aktifkan grup yang mau dijaga</p></div>
+</div>
+<div id="tab-greet" class="grid" style="display:none">
+<div class="card"><h3>Welcome & Goodbye</h3><p>Atur pesan otomatis untuk grup.</p>
+<label>Pesan Welcome</label><textarea id="welcomeText">Halo {nama}! Selamat datang di {grup} 🙏 Semoga betah ya.</textarea>
+<label>Pesan Goodbye</label><textarea id="goodbyeText">Dadah {nama}, sampai jumpa lagi di {grup} 👋</textarea>
+<div class="row"><button class="btn btn-green" onclick="saveGreeting()">Simpan Greeting</button></div>
+<p id="greetStatus" class="status"></p></div>
+<div class="card"><h3>Variabel</h3><p>Gunakan ini di pesan kamu:<br><br><b>{nama}</b> — Nama member<br><b>{grup}</b> — Nama grup<br><b>{tanggal}</b> — Tanggal hari ini</p></div>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://qlqdopeuqmefvhgrrkqn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_df80W1I-Fi5MfQL-vjxjGw_Mb_nAp3p";
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+function showTab(name, el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); el.classList.add('active');
+  ['bot','group','greet'].forEach(n=> document.getElementById('tab-'+n).style.display = n===name ? 'grid' : 'none');
+}
+async function checkLogin(){
+  const { data } = await supabase.auth.getSession();
+  if(!data.session){ location.href='/login.html'; return; }
+  document.getElementById('userEmail').textContent = data.session.user.email;
+  loadBots();
+}
+async function logout(){ await supabase.auth.signOut(); location.href='/login.html'; }
+async function saveBot(){
+  const name = document.getElementById('botName').value;
+  const phone = document.getElementById('botPhone').value;
+  const st = document.getElementById('botStatus');
+  if(!name || !phone){ st.textContent='Isi nama bot & nomor dulu.'; return; }
+  const { data: sess } = await supabase.auth.getSession();
+  const { error } = await supabase.from('bots').insert({ bot_name:name, phone_number:phone, owner_email: sess.session.user.email });
+  st.textContent = error ? 'Error: '+error.message : 'Bot tersimpan!';
+  if(!error) loadBots();
+}
+async function loadBots(){
+  const { data } = await supabase.from('bots').select('*').order('created_at',{ascending:false});
+  const el = document.getElementById('botList');
+  if(!data || data.length===0){ el.textContent='Belum ada bot. Buat dulu di kiri.'; return; }
+  el.innerHTML = data.map(b=>`<div style="padding:10px 0;border-top:1px solid #e2e8f0"><b>${b.bot_name}</b><br><span style="color:#64748b;font-size:13px">${b.phone_number} • ${b.status}</span></div>`).join('');
+}
+async function saveGreeting(){
+  const w = document.getElementById('welcomeText').value;
+  const g = document.getElementById('goodbyeText').value;
+  const { data: bots } = await supabase.from('bots').select('*').limit(1);
+  if(!bots || bots.length===0){ document.getElementById('greetStatus').textContent='Buat bot dulu sebelum setting greeting.'; return; }
+  const { error } = await supabase.from('greetings').insert({ bot_id: bots[0].id, welcome_text:w, goodbye_text:g });
+  document.getElementById('greetStatus').textContent = error ? 'Error: '+error.message : 'Greeting tersimpan!';
+}
+checkLogin();
+</script>
+</body>
+</html>
